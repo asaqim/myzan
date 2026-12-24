@@ -170,6 +170,9 @@
   .btn-danger{ background:none; color:var(--danger); border:1.5px solid #f1c9c4; width:auto; padding:8px 12px; margin:0; font-weight:600;}
   .btn-row{ display:flex; gap:8px; }
   .btn-row .btn{ margin-bottom:0; }
+  a.btn{ text-decoration:none; }
+  .btn-whatsapp{ background:var(--green); color:#fff; }
+  .btn-call{ background:var(--white); color:var(--green-dark); border:1.5px solid var(--green); }
 
   .search-box{ position:relative; margin-bottom:12px; }
   .search-box input{
@@ -231,7 +234,6 @@
     .modal{ box-shadow:none; max-width:100%; max-height:none; border-radius:0; padding:0; }
     #printSheet{ display:block !important; }
   }
-  #printSheet{ display:none; }
 
   .photo-field{ margin-bottom:12px; }
   .photo-row{ display:flex; align-items:center; gap:10px; }
@@ -888,6 +890,7 @@ function openClient(id){
         <div style="color:var(--ink-soft); font-size:.88rem;">📞 ${esc(c.telephone)}</div>
       </div>
     </div>
+    ${contactButtons(c.telephone, 'Bonjour '+c.nom+', ')}
     <div class="btn-row no-print" style="margin:10px 0;">
       <button class="btn btn-danger" onclick="deleteClient('${c.id}')">🗑️ Supprimer ce client</button>
     </div>
@@ -932,6 +935,7 @@ function openFiche(clientId, ficheId){
       <div class="money-row total"><span>Reste à payer</span><span class="reste-badge ${reste>0?'due':'clear'}">${reste.toFixed(0)} DH</span></div>
       ${f.notes?`<div style="margin-top:8px;"><b>Notes :</b> ${esc(f.notes)}</div>`:''}
     </div>
+    ${contactButtons(c.telephone, 'Bonjour '+c.nom+', au sujet de votre commande ('+f.garmentLabel+')'+(f.date_livraison?', livraison prévue le '+fmtDate(f.date_livraison):'')+'.')}
   `;
   document.getElementById('ficheOuterActions').style.display='flex';
   document.getElementById('ficheModal').classList.add('show');
@@ -959,6 +963,26 @@ function deleteClient(clientId){
   updateLivraisonBadge();
   closeModal();
   toast('Client supprimé.');
+}
+
+/* ================= CONTACT ================= */
+// Numéro au format international pour WhatsApp (Maroc par défaut : 06… → 2126…)
+function waNumber(phone){
+  const raw = phone.trim();
+  let n = raw.replace(/\D/g,'');
+  if(raw.startsWith('+')) return n;
+  if(n.startsWith('00')) return n.slice(2);
+  if(n.startsWith('0')) return '212'+n.slice(1);
+  if(n.length===9) return '212'+n;
+  return n;
+}
+function contactButtons(phone, message){
+  const tel = phone.replace(/[^\d+]/g,'');
+  if(!tel) return '';
+  return `<div class="btn-row no-print" style="margin:10px 0;">
+    <a class="btn btn-whatsapp" href="whatsapp://send?phone=${waNumber(phone)}&text=${esc(encodeURIComponent(message))}">💬 WhatsApp</a>
+    <a class="btn btn-call" href="tel:${tel}">📞 Appeler</a>
+  </div>`;
 }
 
 /* ================= HELPERS ================= */
