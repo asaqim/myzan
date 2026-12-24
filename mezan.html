@@ -271,9 +271,38 @@
   <div class="inner">
     <h1><span class="badge">📐</span> Mezan — Prise de Mesures</h1>
     <p>Atelier de couture · مقاسات الزبناء · artisanal &amp; moderne</p>
+    <div id="userBar" style="display:none; margin-top:10px; align-items:center; justify-content:space-between; gap:8px;">
+      <span id="userBarName" style="font-size:.82rem; opacity:.92;"></span>
+      <button onclick="logout()" style="background:rgba(255,255,255,.18); color:#fff; border:none; border-radius:8px; padding:5px 11px; font-size:.78rem; font-weight:700; cursor:pointer;">🚪 Déconnexion</button>
+    </div>
   </div>
 </header>
 
+<div id="authScreen">
+  <div class="card" style="max-width:420px; margin:20px auto;">
+    <div class="seg" id="authTabs" style="margin-bottom:16px;">
+      <button class="sel" onclick="showAuthTab('login')">Connexion</button>
+      <button onclick="showAuthTab('signup')">Créer un compte</button>
+    </div>
+    <div id="authLoginForm">
+      <div class="field"><label><span class="fr">Identifiant</span></label><input id="loginUser" placeholder="ex. atelier_fatima"></div>
+      <div class="field"><label><span class="fr">Mot de passe</span></label><input id="loginPass" type="password" placeholder="••••••••"></div>
+      <div id="loginError" style="color:var(--danger); font-size:.85rem; margin-bottom:8px;"></div>
+      <button class="btn btn-primary" onclick="doLogin()">Se connecter</button>
+    </div>
+    <div id="authSignupForm" style="display:none;">
+      <div class="field"><label><span class="fr">Nom de l'atelier</span></label><input id="signupAtelier" placeholder="ex. Atelier Fatima Zahra"></div>
+      <div class="field"><label><span class="fr">Identifiant (unique)</span></label><input id="signupUser" placeholder="choisis un identifiant, sans espace"></div>
+      <div class="field"><label><span class="fr">Mot de passe</span></label><input id="signupPass" type="password" placeholder="min. 4 caractères"></div>
+      <div class="field"><label><span class="fr">Confirmer le mot de passe</span></label><input id="signupPass2" type="password"></div>
+      <div id="signupError" style="color:var(--danger); font-size:.85rem; margin-bottom:8px;"></div>
+      <button class="btn btn-primary" onclick="doSignup()">Créer le compte</button>
+    </div>
+    <div class="notice" style="margin-top:10px;">🔒 Chaque compte a ses propres clients et fiches, séparés des autres comptes, stockés sur cet appareil.</div>
+  </div>
+</div>
+
+<div id="appShell" style="display:none;">
 <nav class="tabs">
   <button id="tabNewBtn" class="active" onclick="switchTab('new')">➕ Nouvelle fiche</button>
   <button id="tabClientsBtn" onclick="switchTab('clients')">👥 Clients</button>
@@ -412,6 +441,7 @@
   </section>
 
 </main>
+</div>
 
 <!-- Fiche detail / print modal -->
 <div class="modal-overlay" id="ficheModal">
@@ -547,7 +577,8 @@ function removePhoto(kind){
 
 /* ================= STATE ================= */
 let state = { genre:'homme', style:'artisanal', garmentId:null };
-let DB = loadDB();
+let DB = { clients:[] };
+let currentUser = null;
 let downloadsCap = null;
 if(window.claude && window.claude.use){
   window.claude.use('downloads').then(d=>{ downloadsCap = d; }).catch(()=>{ downloadsCap = null; });
@@ -569,12 +600,112 @@ async function saveFile(filename, blob){
   }catch(e){ toast('⚠️ Téléchargement impossible ici.'); }
 }
 
-function loadDB(){
-  try{ return JSON.parse(localStorage.getItem('mezan_db_v1')) || {clients:[]}; }
+/* ================= ACCOUNTS (username + password) ================= */
+function accountsDB(){
+  try{ return JSON.parse(localStorage.getItem('mezan_accounts_v1')) || {}; }
+  catch(e){ return {}; }
+}
+function saveAccounts(a){ localStorage.setItem('mezan_accounts_v1', JSON.stringify(a)); }
+async function hashPassword(pw){
+  try{
+    const enc = new TextEncoder().encode('mezan_salt_'+pw);
+    const buf = await crypto.subtle.digest('SHA-256', enc);
+    return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+  }catch(e){
+    // Fallback for contexts without Web Crypto (e.g. some local file:// pages).
+    let h = 0; const s = 'mezan_salt_'+pw;
+    for(let i=0;i<s.length;i++){ h = (Math.imul(31,h) + s.charCodeAt(i))|0; }
+    return 'fb_'+(h>>>0).toString(16);
+  }
+}
+function dbKeyFor(username){ return 'mezan_db_v1__'+username; }
+function loadDBFor(username){
+  try{ return JSON.parse(localStorage.getItem(dbKeyFor(username))) || {clients:[]}; }
   catch(e){ return {clients:[]}; }
 }
-function saveDB(){ localStorage.setItem('mezan_db_v1', JSON.stringify(DB)); }
+function saveDB(){ if(currentUser) localStorage.setItem(dbKeyFor(currentUser), JSON.stringify(DB)); }
 function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+function showAuthTab(tab){
+  document.getElementById('authLoginForm').style.display = tab==='login'?'block':'none';
+  document.getElementById('authSignupForm').style.display = tab==='signup'?'block':'none';
+  const btns = document.querySelectorAll('#authTabs button');
+  btns[0].classList.toggle('sel', tab==='login');
+  btns[1].classList.toggle('sel', tab==='signup');
+}
+
+async function doSignup(){
+  const atelier = document.getElementById('signupAtelier').value.trim();
+  const uname = document.getElementById('signupUser').value.trim().toLowerCase().replace(/\s+/g,'_');
+  const pass = document.getElementById('signupPass').value;
+  const pass2 = document.getElementById('signupPass2').value;
+  const err = document.getElementById('signupError'); err.textContent='';
+  if(!uname || !pass){ err.textContent='Identifiant et mot de passe requis.'; return; }
+  if(pass.length<4){ err.textContent='Mot de passe trop court (min. 4 caractères).'; return; }
+  if(pass!==pass2){ err.textContent='Les mots de passe ne correspondent pas.'; return; }
+  const accounts = accountsDB();
+  if(accounts[uname]){ err.textContent='Cet identifiant existe déjà. Choisis-en un autre, ou connecte-toi.'; return; }
+  const isFirstEverAccount = Object.keys(accounts).length===0;
+  const hash = await hashPassword(pass);
+  accounts[uname] = { passwordHash:hash, atelier: atelier||uname, createdAt:Date.now() };
+  saveAccounts(accounts);
+
+  // Migrate pre-existing single-user data (from before accounts existed) into the first account created.
+  let migrated = false;
+  const oldData = localStorage.getItem('mezan_db_v1');
+  if(oldData && isFirstEverAccount){
+    localStorage.setItem(dbKeyFor(uname), oldData);
+    localStorage.removeItem('mezan_db_v1');
+    migrated = true;
+  }
+  loginAs(uname, atelier||uname);
+  if(migrated) toast('✅ Compte créé — vos anciennes fiches ont été récupérées.');
+  else toast('✅ Compte créé. Bienvenue !');
+}
+
+async function doLogin(){
+  const uname = document.getElementById('loginUser').value.trim().toLowerCase().replace(/\s+/g,'_');
+  const pass = document.getElementById('loginPass').value;
+  const err = document.getElementById('loginError'); err.textContent='';
+  const accounts = accountsDB();
+  const acc = accounts[uname];
+  if(!acc){ err.textContent='Identifiant inconnu.'; return; }
+  const hash = await hashPassword(pass);
+  if(hash!==acc.passwordHash){ err.textContent='Mot de passe incorrect.'; return; }
+  loginAs(uname, acc.atelier);
+}
+
+function loginAs(uname, atelierName){
+  currentUser = uname;
+  DB = loadDBFor(uname);
+  localStorage.setItem('mezan_session', uname);
+  document.getElementById('authScreen').style.display='none';
+  document.getElementById('appShell').style.display='block';
+  document.getElementById('userBarName').textContent = (atelierName||uname) + '  ·  @'+uname;
+  document.getElementById('userBar').style.display='flex';
+  initAppUI();
+}
+
+function logout(){
+  if(!confirm('Se déconnecter de ce compte ?')) return;
+  localStorage.removeItem('mezan_session');
+  currentUser = null;
+  document.getElementById('appShell').style.display='none';
+  document.getElementById('userBar').style.display='none';
+  document.getElementById('authScreen').style.display='block';
+  document.getElementById('loginUser').value=''; document.getElementById('loginPass').value='';
+  document.getElementById('loginError').textContent='';
+  showAuthTab('login');
+}
+
+function tryAutoLogin(){
+  const saved = localStorage.getItem('mezan_session');
+  if(saved){
+    const accounts = accountsDB();
+    if(accounts[saved]){ loginAs(saved, accounts[saved].atelier); return true; }
+  }
+  return false;
+}
 
 /* ================= TABS ================= */
 function switchTab(name){
@@ -1082,10 +1213,13 @@ function toast(msg){
 }
 
 /* ================= INIT ================= */
-renderGarmentGrid();
-refreshPhoneList();
-updateLivraisonBadge();
-document.getElementById('inDateCommande').value = new Date().toISOString().slice(0,10);
+function initAppUI(){
+  renderGarmentGrid();
+  refreshPhoneList();
+  updateLivraisonBadge();
+  document.getElementById('inDateCommande').value = new Date().toISOString().slice(0,10);
+}
+tryAutoLogin();
 </script>
 </body>
 </html>
