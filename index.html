@@ -168,6 +168,8 @@
   .btn-secondary{ background:var(--white); color:var(--ink); border:1.5px solid var(--line); }
   .btn-ghost{ background:none; color:var(--terracotta-dark); border:none; width:auto; padding:6px 10px; margin:0;}
   .btn-danger{ background:none; color:var(--danger); border:1.5px solid #f1c9c4; width:auto; padding:8px 12px; margin:0; font-weight:600;}
+  .btn-whatsapp{ background:#1f8f4e; color:#fff; text-decoration:none; }
+  .btn-call{ background:var(--green); color:#fff; text-decoration:none; }
   .btn-row{ display:flex; gap:8px; }
   .btn-row .btn{ margin-bottom:0; }
 
@@ -430,7 +432,6 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
 /* ================= DATA DEFINITIONS ================= */
 const FIELD_DEFS = {
@@ -780,8 +781,24 @@ function resetForm(){
 }
 
 /* ================= EXCEL EXPORT ================= */
-function exportExcel(){
-  if(typeof XLSX === 'undefined'){ toast('⚠️ Export indisponible hors ligne.'); return; }
+// La librairie n'est chargée qu'au premier export : l'appli démarre sans réseau.
+let xlsxLoading = null;
+function loadXLSX(){
+  if(window.XLSX) return Promise.resolve();
+  if(!xlsxLoading){
+    xlsxLoading = new Promise((resolve, reject)=>{
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+      s.onload = resolve;
+      s.onerror = ()=>{ s.remove(); xlsxLoading = null; reject(); };
+      document.head.appendChild(s);
+    });
+  }
+  return xlsxLoading;
+}
+async function exportExcel(){
+  try{ await loadXLSX(); }
+  catch(e){ toast('⚠️ Pas de réseau : export Excel indisponible.'); return; }
   const rows = [];
   DB.clients.forEach(c=>{
     c.fiches.forEach(f=>{
@@ -837,6 +854,26 @@ function importBackupFile(evt){
     evt.target.value = '';
   };
   reader.readAsText(file);
+}
+
+/* ================= WHATSAPP / APPEL ================= */
+// WhatsApp exige le format international : 06… devient 2126… (Maroc).
+function whatsappNumber(phone){
+  const raw = phone.trim();
+  let n = raw.replace(/\D/g,'');
+  if(raw.startsWith('+')) return n;
+  if(n.startsWith('00')) return n.slice(2);
+  if(n.startsWith('0')) return '212'+n.slice(1);
+  if(n.length===9) return '212'+n;
+  return n;
+}
+function contactButtons(phone){
+  const tel = phone.replace(/[^\d+]/g,'');
+  if(!tel) return '';
+  return `<div class="btn-row no-print" style="margin:10px 0;">
+    <a class="btn btn-whatsapp" href="whatsapp://send?phone=${whatsappNumber(phone)}">💬 WhatsApp</a>
+    <a class="btn btn-call" href="tel:${tel}">📞 Appeler</a>
+  </div>`;
 }
 
 /* ================= LIVRAISONS ================= */
@@ -952,6 +989,7 @@ function openClient(id){
         <div style="color:var(--ink-soft); font-size:.88rem;">📞 ${esc(c.telephone)}</div>
       </div>
     </div>
+    ${contactButtons(c.telephone)}
     <div class="btn-row no-print" style="margin:10px 0;">
       <button class="btn btn-danger" onclick="deleteClient('${c.id}')">🗑️ Supprimer ce client</button>
     </div>
@@ -975,6 +1013,7 @@ function openFiche(clientId, ficheId){
   const reste = Math.max((f.prix_total||0)-(f.avance||0),0);
 
   document.getElementById('ficheModalBody').innerHTML = `
+    ${contactButtons(c.telephone)}
     <div id="printSheet">
       <div style="font-weight:700; font-size:1.2rem; color:var(--green-dark);">📐 Mezan — Fiche de mesures</div>
       <div style="margin:8px 0; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
