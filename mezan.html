@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Mezan — Prise de Mesures</title>
+<style>
+  :root{
+    --terracotta:#C1572D;
+    --terracotta-dark:#9c4521;
+    --green:#0B6E4F;
+    --green-dark:#07543c;
+    --gold:#CB9B3E;
+    --cream:#FBF4E8;
+    --cream-2:#F3E8D6;
+    --ink:#2B2420;
+    --ink-soft:#6b5d51;
+    --line:#E3D5BE;
+    --white:#fff;
+    --danger:#B23A2E;
+    --ok:#0B6E4F;
+    --radius:14px;
+    --shadow:0 4px 16px rgba(43,36,32,.08);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
+    background:
+      radial-gradient(circle at 10% 0%, rgba(203,155,62,.10), transparent 40%),
+      radial-gradient(circle at 90% 10%, rgba(11,110,79,.08), transparent 40%),
+      var(--cream);
+    color:var(--ink);
+    min-height:100vh;
+    padding-bottom:40px;
+  }
+  .ar{ font-family:Tahoma,'Geeza Pro','Arabic Typesetting',sans-serif; direction:rtl; }
+
+  header.topbar{
+    background:linear-gradient(135deg,var(--green) 0%, var(--green-dark) 100%);
+    color:var(--white);
+    padding:18px 20px 22px;
+    position:relative;
+    overflow:hidden;
+  }
+  header.topbar::after{
+    content:"";
+    position:absolute; inset:0;
+    background-image:
+      linear-gradient(45deg, rgba(255,255,255,.05) 25%, transparent 25%),
+      linear-gradient(-45deg, rgba(255,255,255,.05) 25%, transparent 25%);
+    background-size:24px 24px;
+    opacity:.6;
+    pointer-events:none;
+  }
+  header.topbar .inner{position:relative; z-index:1;}
+  header.topbar h1{
+    margin:0; font-size:1.5rem; display:flex; align-items:center; gap:10px; letter-spacing:.3px;
+  }
+  header.topbar h1 .badge{
+    width:34px;height:34px;border-radius:50%;
+    background:var(--gold); color:var(--green-dark);
+    display:flex;align-items:center;justify-content:center;
+    font-size:1.1rem; font-weight:700; box-shadow:0 2px 6px rgba(0,0,0,.25);
+  }
+  header.topbar p{margin:4px 0 0 44px; font-size:.82rem; opacity:.9;}
+
+  nav.tabs{
+    display:flex; gap:0; background:var(--white);
+    border-bottom:1px solid var(--line);
+    position:sticky; top:0; z-index:50;
+    box-shadow:var(--shadow);
+  }
+  nav.tabs button{
+    flex:1; border:none; background:none; padding:13px 6px; font-size:.92rem;
+    font-weight:600; color:var(--ink-soft); cursor:pointer; position:relative;
+  }
+  nav.tabs button.active{ color:var(--terracotta); }
+  nav.tabs button.active::after{
+    content:""; position:absolute; left:14%; right:14%; bottom:0; height:3px;
+    background:var(--terracotta); border-radius:3px 3px 0 0;
+  }
+
+  main{ padding:14px; max-width:720px; margin:0 auto; }
+  .view{ display:none; }
+  .view.active{ display:block; animation:fade .25s ease; }
+  @keyframes fade{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;} }
+
+  .card{
+    background:var(--white); border-radius:var(--radius); padding:16px;
+    box-shadow:var(--shadow); margin-bottom:14px; border:1px solid var(--line);
+  }
+  .card h2{ margin:0 0 12px; font-size:1.02rem; color:var(--green-dark); display:flex; align-items:center; gap:8px;}
+  .card h2 .num{
+    width:24px;height:24px;border-radius:50%; background:var(--cream-2); color:var(--terracotta);
+    font-size:.78rem; display:flex;align-items:center;justify-content:center; font-weight:700;
+  }
+
+  .field{ margin-bottom:12px; }
+  .field label{ display:block; font-size:.8rem; font-weight:600; color:var(--ink-soft); margin-bottom:4px;}
+  .field label .fr{display:block;}
+  .field label .ar{display:block; font-size:.78rem; color:#9b8b78; margin-top:1px;}
+  .field input, .field select, .field textarea{
+    width:100%; padding:10px 11px; border:1.5px solid var(--line); border-radius:10px;
+    font-size:.95rem; background:var(--cream); color:var(--ink); font-family:inherit;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{
+    outline:none; border-color:var(--terracotta); background:var(--white);
+  }
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .row3{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+  @media (max-width:420px){ .row3{grid-template-columns:1fr 1fr;} }
+
+  .seg{ display:flex; border:1.5px solid var(--line); border-radius:10px; overflow:hidden; }
+  .seg button{
+    flex:1; padding:11px 6px; border:none; background:var(--cream); font-size:.9rem; font-weight:600;
+    color:var(--ink-soft); cursor:pointer; border-right:1px solid var(--line);
+  }
+  .seg button:last-child{ border-right:none; }
+  .seg button.sel{ background:var(--terracotta); color:#fff; }
+  .seg.green button.sel{ background:var(--green); }
+
+  .garment-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .garment-btn{
+    border:1.5px solid var(--line); background:var(--cream); border-radius:12px; padding:14px 8px;
+    text-align:center; font-weight:700; font-size:.9rem; color:var(--ink); cursor:pointer;
+  }
+  .garment-btn.sel{ border-color:var(--terracotta); background:#fff3ec; color:var(--terracotta-dark); box-shadow:0 0 0 1px var(--terracotta) inset; }
+
+  .measure-wrap{ display:flex; flex-direction:column; gap:14px; }
+  .silhouette-box{
+    background:var(--cream-2); border-radius:var(--radius); padding:10px;
+    display:flex; justify-content:center; position:relative; border:1px solid var(--line);
+  }
+  .silhouette-box .stage{ position:relative; width:150px; }
+  .silhouette-box svg{ width:150px; display:block; }
+  .marker{
+    position:absolute; width:16px; height:16px; margin-left:-8px; margin-top:-8px;
+    border-radius:50%; background:var(--gold); border:2px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.3);
+    cursor:pointer; transition:transform .15s;
+  }
+  .marker.active{ background:var(--terracotta); transform:scale(1.5); z-index:5; }
+  .marker-label{
+    position:absolute; background:var(--ink); color:#fff; font-size:.68rem; padding:2px 6px;
+    border-radius:6px; white-space:nowrap; transform:translate(-50%,-130%); pointer-events:none;
+    opacity:0; transition:opacity .15s; z-index:6;
+  }
+  .marker.active + .marker-label, .marker-label.show{ opacity:1; }
+
+  .group-title{
+    font-size:.78rem; text-transform:uppercase; letter-spacing:.5px; color:var(--terracotta-dark);
+    font-weight:700; margin:14px 0 6px; padding-top:8px; border-top:1px dashed var(--line);
+  }
+  .group-title:first-of-type{ border-top:none; margin-top:0; padding-top:0; }
+
+  .money-row{ display:flex; justify-content:space-between; align-items:center; padding:8px 0; font-size:.92rem; }
+  .money-row.total{ font-weight:700; border-top:1px dashed var(--line); margin-top:4px; padding-top:10px; }
+  .reste-badge{ font-weight:700; padding:3px 10px; border-radius:20px; font-size:.85rem; }
+  .reste-badge.due{ background:#fdeceb; color:var(--danger); }
+  .reste-badge.clear{ background:#e6f3ee; color:var(--ok); }
+
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    padding:12px 18px; border:none; border-radius:11px; font-size:.95rem; font-weight:700;
+    cursor:pointer; width:100%; margin-bottom:8px;
+  }
+  .btn-primary{ background:var(--terracotta); color:#fff; }
+  .btn-secondary{ background:var(--white); color:var(--ink); border:1.5px solid var(--line); }
+  .btn-ghost{ background:none; color:var(--terracotta-dark); border:none; width:auto; padding:6px 10px; margin:0;}
+  .btn-danger{ background:none; color:var(--danger); border:1.5px solid #f1c9c4; width:auto; padding:8px 12px; margin:0; font-weight:600;}
+  .btn-row{ display:flex; gap:8px; }
+  .btn-row .btn{ margin-bottom:0; }
+
+  .search-box{ position:relative; margin-bottom:12px; }
+  .search-box input{
+    width:100%; padding:11px 14px; border-radius:11px; border:1.5px solid var(--line); background:#fff; font-size:.95rem;
+  }
+
+  .client-card{
+    background:#fff; border:1px solid var(--line); border-radius:12px; padding:13px 14px; margin-bottom:10px;
+    box-shadow:var(--shadow); cursor:pointer;
+  }
+  .client-card .top{ display:flex; justify-content:space-between; align-items:center; }
+  .client-card .name{ font-weight:700; font-size:1rem; }
+  .client-card .phone{ font-size:.82rem; color:var(--ink-soft); }
+  .client-card .meta{ display:flex; gap:10px; margin-top:6px; font-size:.78rem; color:var(--ink-soft); flex-wrap:wrap;}
+  .pill{ background:var(--cream-2); padding:2px 9px; border-radius:20px; }
+
+  .fiche-item{
+    border:1px solid var(--line); border-radius:10px; padding:11px 12px; margin-top:8px; background:var(--cream);
+  }
+  .fiche-item .head{ display:flex; justify-content:space-between; align-items:flex-start; gap:8px;}
+  .fiche-item .garment{ font-weight:700; color:var(--green-dark); }
+  .fiche-item .date{ font-size:.75rem; color:var(--ink-soft); }
+  .fiche-item .tags{ font-size:.75rem; color:var(--ink-soft); margin-top:3px;}
+
+  .empty-state{ text-align:center; padding:50px 20px; color:var(--ink-soft); }
+  .empty-state .ico{ font-size:2.4rem; margin-bottom:8px; }
+
+  .measure-table{ width:100%; border-collapse:collapse; font-size:.88rem; margin-top:6px;}
+  .measure-table td{ padding:6px 4px; border-bottom:1px solid var(--line); }
+  .measure-table td.val{ text-align:right; font-weight:700; width:70px; }
+
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(43,36,32,.55); display:none; align-items:flex-end;
+    justify-content:center; z-index:200;
+  }
+  .modal-overlay.show{ display:flex; }
+  .modal{
+    background:#fff; width:100%; max-width:720px; max-height:88vh; overflow-y:auto;
+    border-radius:20px 20px 0 0; padding:18px; animation:slideUp .25s ease;
+  }
+  @keyframes slideUp{ from{transform:translateY(30px); opacity:0;} to{transform:none; opacity:1;} }
+  .modal .modal-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .modal .modal-head h3{ margin:0; font-size:1.1rem; }
+  .close-x{ background:var(--cream-2); border:none; width:30px; height:30px; border-radius:50%; font-size:1rem; cursor:pointer; }
+
+  .toast{
+    position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--ink); color:#fff; padding:11px 20px; border-radius:30px; font-size:.88rem;
+    opacity:0; transition:all .3s; z-index:300; pointer-events:none;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  .notice{ font-size:.8rem; color:var(--ink-soft); background:var(--cream-2); border-radius:8px; padding:8px 10px; margin-bottom:10px;}
+
+  @media print{
+    nav.tabs, header.topbar, .no-print, .modal-overlay .btn, .close-x { display:none !important; }
+    body{ background:#fff; padding:0; }
+    .modal-overlay{ position:static; background:none; display:block !important; }
+    .modal{ box-shadow:none; max-width:100%; max-height:none; border-radius:0; padding:0; }
+    #printSheet{ display:block !important; }
+  }
+  #printSheet{ display:none; }
+
+  .photo-field{ margin-bottom:12px; }
+  .photo-row{ display:flex; align-items:center; gap:10px; }
+  .photo-thumb{
+    width:62px; height:62px; border-radius:10px; object-fit:cover; border:1.5px solid var(--line); background:var(--cream);
+  }
+  .photo-thumb.empty{ display:flex; align-items:center; justify-content:center; color:#b9ab97; font-size:1.3rem; }
+  .photo-btns{ display:flex; flex-direction:column; gap:6px; }
+  .photo-btns label.upload{
+    display:inline-block; font-size:.82rem; font-weight:600; color:var(--terracotta-dark);
+    background:#fff3ec; padding:6px 10px; border-radius:8px; cursor:pointer; border:1px solid #f0d7c9;
+  }
+  .photo-btns .remove-photo{ font-size:.78rem; color:var(--danger); background:none; border:none; cursor:pointer; padding:0; text-align:left; }
+  .print-photos{ display:flex; gap:10px; margin:8px 0; }
+  .print-photos img{ width:90px; height:90px; object-fit:cover; border-radius:10px; border:1px solid var(--line); }
+
+  .livraison-item{
+    background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:9px;
+    box-shadow:var(--shadow); cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:10px;
+  }
+  .livraison-item .lname{ font-weight:700; }
+  .livraison-item .lgarment{ font-size:.82rem; color:var(--ink-soft); }
+  .livraison-item .ldate{ font-size:.78rem; font-weight:700; padding:3px 10px; border-radius:20px; white-space:nowrap; }
+  .ldate.overdue{ background:#fdeceb; color:var(--danger); }
+  .ldate.soon{ background:#fff4e0; color:#a06a0a; }
+  .ldate.ok{ background:#e6f3ee; color:var(--ok); }
+
+  .tab-badge{
+    background:var(--terracotta); color:#fff; font-size:.68rem; font-weight:700; border-radius:10px;
+    padding:1px 6px; margin-left:4px; vertical-align:middle;
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="inner">
+    <h1><span class="badge">📐</span> Mezan — Prise de Mesures</h1>
+    <p>Atelier de couture · مقاسات الزبناء · artisanal &amp; moderne</p>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button id="tabNewBtn" class="active" onclick="switchTab('new')">➕ Nouvelle fiche</button>
+  <button id="tabClientsBtn" onclick="switchTab('clients')">👥 Clients</button>
+  <button id="tabLivraisonsBtn" onclick="switchTab('livraisons')">📅 Livraisons<span id="livraisonBadge"></span></button>
+</nav>
+
+<main>
+
+  <!-- ===================== NEW FICHE VIEW ===================== -->
+  <section id="view-new" class="view active">
+
+    <div class="card">
+      <h2><span class="num">1</span> Client</h2>
+      <div class="field">
+        <label><span class="fr">Numéro de téléphone (identifiant)</span><span class="ar">رقم الهاتف</span></label>
+        <input list="phoneList" id="inPhone" placeholder="06 00 00 00 00" inputmode="tel" oninput="onPhoneInput()">
+        <datalist id="phoneList"></datalist>
+      </div>
+      <div class="field">
+        <label><span class="fr">Nom du client</span><span class="ar">اسم الزبون</span></label>
+        <input id="inNom" placeholder="Nom complet">
+      </div>
+      <div class="photo-field">
+        <label><span class="fr">Photo du client (optionnel)</span><span class="ar">صورة الزبون</span></label>
+        <div class="photo-row">
+          <img id="clientPhotoThumb" class="photo-thumb empty" src="" alt="" onerror="this.classList.add('empty'); this.removeAttribute('src');">
+          <div class="photo-btns">
+            <label class="upload">📷 Choisir<input type="file" accept="image/*" style="display:none" onchange="handlePhoto(event,'client')"></label>
+            <button class="remove-photo" onclick="removePhoto('client')">Retirer</button>
+          </div>
+        </div>
+      </div>
+      <div id="existingClientNotice"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">2</span> Genre &amp; style</h2>
+      <div class="field">
+        <label><span class="fr">Genre</span><span class="ar">الجنس</span></label>
+        <div class="seg" id="segGenre">
+          <button class="sel" data-v="homme" onclick="setGenre('homme')">👤 Homme</button>
+          <button data-v="femme" onclick="setGenre('femme')">👤 Femme</button>
+          <button data-v="enfant" onclick="setGenre('enfant')">🧒 Enfant</button>
+        </div>
+      </div>
+      <div class="field">
+        <label><span class="fr">Style</span><span class="ar">النمط</span></label>
+        <div class="seg green" id="segStyle">
+          <button class="sel" data-v="artisanal" onclick="setStyle('artisanal')">🧵 Artisanal</button>
+          <button data-v="moderne" onclick="setStyle('moderne')">👔 Moderne</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">3</span> Vêtement</h2>
+      <div class="garment-grid" id="garmentGrid"></div>
+    </div>
+
+    <div class="card" id="measureCard" style="display:none;">
+      <h2><span class="num">4</span> Mesures (cm)</h2>
+      <div class="measure-wrap">
+        <div class="silhouette-box"><div class="stage" id="silhouetteStage"></div></div>
+        <div id="measureFields"></div>
+      </div>
+    </div>
+
+    <div class="card" id="orderCard" style="display:none;">
+      <h2><span class="num">5</span> Commande &amp; tissu</h2>
+      <div class="field">
+        <label><span class="fr">Référence / description du tissu</span><span class="ar">مرجع القماش</span></label>
+        <input id="inTissu" placeholder="Ex. Soie bleu royal nº12, apporté par client...">
+      </div>
+      <div class="photo-field">
+        <label><span class="fr">Photo du tissu (optionnel)</span><span class="ar">صورة القماش</span></label>
+        <div class="photo-row">
+          <img id="tissuPhotoThumb" class="photo-thumb empty" src="" alt="" onerror="this.classList.add('empty'); this.removeAttribute('src');">
+          <div class="photo-btns">
+            <label class="upload">📷 Choisir<input type="file" accept="image/*" style="display:none" onchange="handlePhoto(event,'tissu')"></label>
+            <button class="remove-photo" onclick="removePhoto('tissu')">Retirer</button>
+          </div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label><span class="fr">Date de commande</span><span class="ar">تاريخ الطلب</span></label>
+          <input type="date" id="inDateCommande">
+        </div>
+        <div class="field">
+          <label><span class="fr">Date de livraison prévue</span><span class="ar">تاريخ التسليم</span></label>
+          <input type="date" id="inDateLivraison">
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label><span class="fr">Prix total (DH)</span><span class="ar">الثمن الإجمالي</span></label>
+          <input type="number" id="inPrixTotal" min="0" step="1" placeholder="0" oninput="updateResteLive()">
+        </div>
+        <div class="field">
+          <label><span class="fr">Avance versée (DH)</span><span class="ar">التسبيق</span></label>
+          <input type="number" id="inAvance" min="0" step="1" placeholder="0" oninput="updateResteLive()">
+        </div>
+      </div>
+      <div class="money-row total">
+        <span>Reste à payer</span>
+        <span class="reste-badge" id="resteLiveBadge">0 DH</span>
+      </div>
+      <div class="field" style="margin-top:8px;">
+        <label><span class="fr">Notes</span><span class="ar">ملاحظات</span></label>
+        <textarea id="inNotes" rows="2" placeholder="Remarques, finitions, broderie..."></textarea>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="saveBtn" style="display:none;" onclick="saveFiche()">💾 Enregistrer la fiche</button>
+  </section>
+
+  <!-- ===================== CLIENTS VIEW ===================== -->
+  <section id="view-clients" class="view">
+    <button class="btn btn-secondary" style="margin-bottom:8px;" onclick="exportExcel()">📊 Exporter Excel (tous les clients)</button>
+    <div class="btn-row" style="margin-bottom:12px;">
+      <button class="btn btn-secondary" onclick="exportBackup()">💾 Sauvegarder (fichier)</button>
+      <label class="btn btn-secondary" style="cursor:pointer; text-align:center; margin:0;">📂 Importer une sauvegarde
+        <input type="file" accept=".json" style="display:none" onchange="importBackupFile(event)">
+      </label>
+    </div>
+    <div class="search-box">
+      <input id="clientSearch" placeholder="🔍 Rechercher par nom ou téléphone..." oninput="renderClients()">
+    </div>
+    <div id="clientsList"></div>
+  </section>
+
+  <!-- ===================== LIVRAISONS VIEW ===================== -->
+  <section id="view-livraisons" class="view">
+    <div class="notice">📅 Commandes classées par date de livraison prévue. Rouge = en retard, orange = dans ≤ 3 jours.</div>
+    <div id="livraisonsList"></div>
+  </section>
+
+</main>
+
+<!-- Fiche detail / print modal -->
+<div class="modal-overlay" id="ficheModal">
+  <div class="modal">
+    <div class="modal-head no-print">
+      <h3>Fiche de mesures</h3>
+      <button class="close-x" onclick="closeModal()">✕</button>
+    </div>
+    <div id="ficheModalBody"></div>
+    <div class="btn-row no-print" id="ficheOuterActions" style="margin-top:14px;">
+      <button class="btn btn-secondary" onclick="window.print()">🖨️ Imprimer / PDF</button>
+      <button class="btn btn-danger" onclick="deleteCurrentFiche()">🗑️ Supprimer</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+/* ================= DATA DEFINITIONS ================= */
+const FIELD_DEFS = {
+  cou:{fr:'Tour de cou', ar:'محيط الرقبة'},
+  epaules:{fr:'Largeur épaules', ar:'عرض الكتف'},
+  poitrine:{fr:'Tour de poitrine', ar:'محيط الصدر'},
+  hauteur_poitrine:{fr:'Hauteur de poitrine', ar:'ارتفاع الصدر'},
+  ecart_poitrine:{fr:'Écart poitrine', ar:'المسافة بين الثديين'},
+  taille:{fr:'Tour de taille', ar:'محيط الخصر'},
+  bassin:{fr:'Tour de bassin', ar:'محيط الحوض'},
+  bras:{fr:'Tour de bras', ar:'محيط الذراع'},
+  manche:{fr:'Longueur de manche', ar:'طول الكم'},
+  poignet:{fr:'Tour de poignet', ar:'محيط الرسغ'},
+  longueur_totale:{fr:'Longueur totale', ar:'الطول الكامل'},
+  longueur_dos:{fr:'Longueur du dos', ar:'طول الظهر'},
+  longueur_capuche:{fr:'Profondeur de capuche', ar:'عمق القبة'},
+  longueur_veste:{fr:'Longueur de veste', ar:'طول السترة'},
+  longueur_chemise:{fr:'Longueur de chemise', ar:'طول القميص'},
+  longueur_jupe:{fr:'Longueur de jupe', ar:'طول التنورة'},
+  longueur_robe:{fr:'Longueur de robe', ar:'طول الفستان'},
+  longueur_caftan:{fr:'Longueur du caftan', ar:'طول القفطان'},
+  longueur_tfina:{fr:'Longueur de la tfina', ar:'طول التفينة'},
+  longueur_pantalon:{fr:'Longueur de pantalon', ar:'طول السروال'},
+  cuisse:{fr:'Tour de cuisse', ar:'محيط الفخذ'},
+  genou:{fr:'Tour de genou', ar:'محيط الركبة'},
+  mollet:{fr:'Tour de mollet', ar:'محيط الساق'},
+  cheville:{fr:'Tour de cheville', ar:'محيط الكاحل'}
+};
+
+const POINTS = {
+  cou:{top:9,left:50}, epaules:{top:14,left:50}, poitrine:{top:22,left:50},
+  hauteur_poitrine:{top:22,left:38}, ecart_poitrine:{top:22,left:62},
+  taille:{top:36,left:50}, bassin:{top:44,left:50},
+  bras:{top:26,left:20}, manche:{top:34,left:12}, poignet:{top:40,left:8},
+  longueur_totale:{top:92,left:66}, longueur_dos:{top:18,left:50},
+  longueur_capuche:{top:4,left:50}, longueur_veste:{top:48,left:66},
+  longueur_chemise:{top:50,left:66}, longueur_jupe:{top:66,left:66},
+  longueur_robe:{top:90,left:66}, longueur_caftan:{top:90,left:66},
+  longueur_tfina:{top:84,left:34}, longueur_pantalon:{top:88,left:66},
+  cuisse:{top:56,left:42}, genou:{top:73,left:42}, mollet:{top:83,left:42}, cheville:{top:93,left:42}
+};
+
+const GARMENTS = {
+  homme:{
+    artisanal:[
+      {id:'djellaba_h', label:'Djellaba', groups:[{title:null, fields:['longueur_totale','poitrine','taille','bassin','epaules','manche','bras','poignet','cou','longueur_capuche']}]},
+      {id:'gandoura_h', label:'Gandoura', groups:[{title:null, fields:['longueur_totale','poitrine','taille','bassin','epaules','manche','bras']}]},
+      {id:'jabador', label:'Jabador', groups:[{title:'Veste', fields:['longueur_veste','poitrine','taille','epaules','manche','bras','cou']},{title:'Pantalon', fields:['taille','bassin','longueur_pantalon','cuisse','genou','mollet']}]},
+      {id:'burnous', label:'Burnous / Selham', groups:[{title:null, fields:['longueur_totale','poitrine','epaules','cou']}]},
+      {id:'gilet_trad', label:'Gilet traditionnel', groups:[{title:null, fields:['poitrine','taille','epaules','longueur_veste','cou']}]}
+    ],
+    moderne:[
+      {id:'chemise_h', label:'Chemise', groups:[{title:null, fields:['cou','poitrine','taille','epaules','manche','longueur_chemise']}]},
+      {id:'pantalon_h', label:'Pantalon', groups:[{title:null, fields:['taille','bassin','longueur_pantalon','cuisse','genou','mollet','cheville']}]},
+      {id:'costume_h', label:'Costume / Veston', groups:[{title:'Veste', fields:['poitrine','taille','epaules','manche','longueur_veste']},{title:'Pantalon', fields:['taille','bassin','longueur_pantalon','cuisse','genou']}]},
+      {id:'gilet_mod', label:'Gilet', groups:[{title:null, fields:['poitrine','taille','epaules','longueur_veste']}]}
+    ]
+  },
+  femme:{
+    artisanal:[
+      {id:'caftan', label:'Caftan', groups:[{title:null, fields:['longueur_totale','poitrine','taille','bassin','epaules','manche','poignet','hauteur_poitrine','ecart_poitrine']}]},
+      {id:'takchita', label:'Takchita', groups:[{title:'Tfina (intérieur)', fields:['longueur_tfina','poitrine','taille','bassin','epaules','manche']},{title:'Caftan (extérieur)', fields:['longueur_caftan','poitrine','taille','bassin','epaules','manche']}]},
+      {id:'djellaba_f', label:'Djellaba', groups:[{title:null, fields:['longueur_totale','poitrine','taille','bassin','epaules','manche','poignet','cou']}]},
+      {id:'gandoura_f', label:'Gandoura', groups:[{title:null, fields:['longueur_totale','poitrine','taille','bassin','epaules','manche']}]},
+      {id:'abaya', label:'Abaya', groups:[{title:null, fields:['longueur_totale','poitrine','taille','bassin','epaules','manche','poignet','cou']}]}
+    ],
+    moderne:[
+      {id:'robe', label:'Robe', groups:[{title:null, fields:['longueur_robe','poitrine','taille','bassin','epaules','manche','longueur_dos']}]},
+      {id:'chemisier', label:'Chemisier', groups:[{title:null, fields:['cou','poitrine','taille','epaules','manche','longueur_chemise']}]},
+      {id:'jupe', label:'Jupe', groups:[{title:null, fields:['taille','bassin','longueur_jupe']}]},
+      {id:'pantalon_f', label:'Pantalon', groups:[{title:null, fields:['taille','bassin','longueur_pantalon','cuisse','genou','cheville']}]}
+    ]
+  },
+  enfant:{
+    artisanal:[
+      {id:'djellaba_e', label:'Djellaba enfant', groups:[{title:null, fields:['longueur_totale','poitrine','taille','epaules','manche','cou']}]},
+      {id:'qamis_e', label:'Qamis enfant', groups:[{title:null, fields:['longueur_totale','poitrine','taille','epaules','manche']}]}
+    ],
+    moderne:[
+      {id:'costume_e', label:'Costume enfant', groups:[{title:null, fields:['poitrine','taille','epaules','manche','longueur_veste']}]},
+      {id:'robe_e', label:'Robe enfant', groups:[{title:null, fields:['longueur_robe','poitrine','taille','epaules','manche']}]}
+    ]
+  }
+};
+
+/* ================= PHOTO HELPERS ================= */
+let tempPhotos = { client:null, tissu:null };
+function handlePhoto(evt, kind){
+  const file = evt.target.files[0];
+  if(!file) return;
+  const img = new Image();
+  const reader = new FileReader();
+  reader.onload = e => { img.src = e.target.result; };
+  img.onload = () => {
+    const maxDim = 500;
+    let w = img.width, h = img.height;
+    if(w > h && w > maxDim){ h = Math.round(h*maxDim/w); w = maxDim; }
+    else if(h > maxDim){ w = Math.round(w*maxDim/h); h = maxDim; }
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+    tempPhotos[kind] = dataUrl;
+    const thumb = document.getElementById(kind==='client'?'clientPhotoThumb':'tissuPhotoThumb');
+    thumb.src = dataUrl; thumb.classList.remove('empty');
+  };
+  reader.readAsDataURL(file);
+}
+function removePhoto(kind){
+  tempPhotos[kind] = null;
+  const thumb = document.getElementById(kind==='client'?'clientPhotoThumb':'tissuPhotoThumb');
+  thumb.removeAttribute('src'); thumb.classList.add('empty');
+}
+
+/* ================= STATE ================= */
+let state = { genre:'homme', style:'artisanal', garmentId:null };
+let DB = loadDB();
+let downloadsCap = null;
+if(window.claude && window.claude.use){
+  window.claude.use('downloads').then(d=>{ downloadsCap = d; }).catch(()=>{ downloadsCap = null; });
+}
+async function saveFile(filename, blob){
+  if(!downloadsCap){ toast('⚠️ Téléchargement indisponible ici. Ouvre l\'appli depuis son propre lien (pas un aperçu intégré).'); return; }
+  try{ await downloadsCap.save({filename, data:blob}); toast('💾 Fichier téléchargé.'); }
+  catch(e){ toast('Téléchargement annulé.'); }
+}
+
+function loadDB(){
+  try{ return JSON.parse(localStorage.getItem('mezan_db_v1')) || {clients:[]}; }
+  catch(e){ return {clients:[]}; }
+}
+function saveDB(){ localStorage.setItem('mezan_db_v1', JSON.stringify(DB)); }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+/* ================= TABS ================= */
+function switchTab(name){
+  document.getElementById('view-new').classList.toggle('active', name==='new');
+  document.getElementById('view-clients').classList.toggle('active', name==='clients');
+  document.getElementById('view-livraisons').classList.toggle('active', name==='livraisons');
+  document.getElementById('tabNewBtn').classList.toggle('active', name==='new');
+  document.getElementById('tabClientsBtn').classList.toggle('active', name==='clients');
+  document.getElementById('tabLivraisonsBtn').classList.toggle('active', name==='livraisons');
+  if(name==='clients') renderClients();
+  if(name==='livraisons') renderLivraisons();
+}
+
+/* ================= CLIENT LOOKUP ================= */
+function refreshPhoneList(){
+  const dl = document.getElementById('phoneList');
+  dl.innerHTML = DB.clients.map(c=>`<option value="${esc(c.telephone)}">`).join('');
+}
+function onPhoneInput(){
+  const phone = document.getElementById('inPhone').value.trim();
+  const existing = DB.clients.find(c=>c.telephone===phone);
+  const notice = document.getElementById('existingClientNotice');
+  if(existing){
+    document.getElementById('inNom').value = existing.nom;
+    notice.innerHTML = `<div class="notice">✅ Client existant : <b>${esc(existing.nom)}</b> — ${existing.fiches.length} fiche(s) déjà enregistrée(s).</div>`;
+    if(existing.photo){
+      tempPhotos.client = existing.photo;
+      const thumb = document.getElementById('clientPhotoThumb');
+      thumb.src = existing.photo; thumb.classList.remove('empty');
+    }
+  } else {
+    notice.innerHTML = '';
+  }
+}
+
+/* ================= GENRE / STYLE / GARMENT ================= */
+function setGenre(v){
+  state.genre = v; state.garmentId = null;
+  document.querySelectorAll('#segGenre button').forEach(b=>b.classList.toggle('sel', b.dataset.v===v));
+  renderGarmentGrid();
+  hideMeasureCard();
+}
+function setStyle(v){
+  state.style = v; state.garmentId = null;
+  document.querySelectorAll('#segStyle button').forEach(b=>b.classList.toggle('sel', b.dataset.v===v));
+  renderGarmentGrid();
+  hideMeasureCard();
+}
+function renderGarmentGrid(){
+  const list = GARMENTS[state.genre][state.style];
+  const grid = document.getElementById('garmentGrid');
+  grid.innerHTML = list.map(g=>`<button class="garment-btn ${g.id===state.garmentId?'sel':''}" onclick="selectGarment('${g.id}')">${g.label}</button>`).join('');
+}
+function selectGarment(id){
+  state.garmentId = id;
+  renderGarmentGrid();
+  renderMeasureForm();
+}
+function hideMeasureCard(){
+  document.getElementById('measureCard').style.display='none';
+  document.getElementById('orderCard').style.display='none';
+  document.getElementById('saveBtn').style.display='none';
+}
+function currentGarment(){
+  return GARMENTS[state.genre][state.style].find(g=>g.id===state.garmentId);
+}
+
+/* ================= SILHOUETTE ================= */
+function silhouetteSVG(genre){
+  if(genre==='femme'){
+    return `<svg viewBox="0 0 150 400" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="75" cy="30" rx="18" ry="20" fill="#d8c6ad"/>
+      <path d="M50 50 Q75 45 100 50 L108 95 Q115 130 100 150 Q115 175 108 230 Q98 290 95 340 L55 340 Q52 290 42 230 Q35 175 50 150 Q35 130 42 95 Z" fill="#e7d7bd" stroke="#cdb48d" stroke-width="2"/>
+      <path d="M50 55 Q20 75 15 140 L28 145 Q35 90 55 65 Z" fill="#e7d7bd" stroke="#cdb48d" stroke-width="2"/>
+      <path d="M100 55 Q130 75 135 140 L122 145 Q115 90 95 65 Z" fill="#e7d7bd" stroke="#cdb48d" stroke-width="2"/>
+      <path d="M58 340 L54 395 L68 395 L72 345 Z" fill="#e7d7bd" stroke="#cdb48d" stroke-width="2"/>
+      <path d="M92 340 L96 395 L82 395 L78 345 Z" fill="#e7d7bd" stroke="#cdb48d" stroke-width="2"/>
+    </svg>`;
+  }
+  return `<svg viewBox="0 0 150 400" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="75" cy="28" rx="17" ry="19" fill="#d8c6ad"/>
+      <path d="M48 48 Q75 42 102 48 L110 90 Q114 130 104 150 Q112 180 106 230 L98 340 L52 340 L44 230 Q38 180 46 150 Q36 130 40 90 Z" fill="#e7d7bd" stroke="#cdb48d" stroke-width="2"/>
+      <path d="M48 52 Q16 70 12 138 L26 143 Q32 86 54 62 Z" fill="#e7d7bd" stroke="#cdb48d" stroke-width="2"/>
+      <path d="M102 52 Q134 70 138 138 L124 143 Q118 86 96 62 Z" fill="#e7d7bd" stroke="#cdb48d" stroke-width="2"/>
+      <path d="M54 340 L48 395 L66 395 L70 340 Z" fill="#e7d7bd" stroke="#cdb48d" stroke-width="2"/>
+      <path d="M96 340 L102 395 L84 395 L80 340 Z" fill="#e7d7bd" stroke="#cdb48d" stroke-width="2"/>
+    </svg>`;
+}
+function renderSilhouette(fieldKeys){
+  const stage = document.getElementById('silhouetteStage');
+  let html = silhouetteSVG(state.genre);
+  fieldKeys.forEach((key,i)=>{
+    const p = POINTS[key]; if(!p) return;
+    html += `<div class="marker" data-key="${key}" style="top:${p.top}%; left:${p.left}%;" onclick="focusField('${key}')"></div>`;
+    html += `<div class="marker-label" data-key-label="${key}" style="top:${p.top}%; left:${p.left}%;">${i+1}. ${FIELD_DEFS[key].fr}</div>`;
+  });
+  stage.innerHTML = html;
+}
+function focusField(key){
+  const el = document.querySelector(`[data-field="${key}"]`);
+  if(el){ el.focus(); el.scrollIntoView({behavior:'smooth', block:'center'}); }
+}
+function highlightPoint(key, on){
+  document.querySelectorAll(`.marker[data-key="${key}"]`).forEach(m=>m.classList.toggle('active', on));
+  document.querySelectorAll(`.marker-label[data-key-label="${key}"]`).forEach(m=>m.classList.toggle('show', on));
+}
+
+/* ================= MEASURE FORM ================= */
+function renderMeasureForm(){
+  const g = currentGarment();
+  document.getElementById('measureCard').style.display='block';
+  document.getElementById('orderCard').style.display='block';
+  document.getElementById('saveBtn').style.display='block';
+
+  let allKeys = [];
+  let html = '';
+  g.groups.forEach(group=>{
+    if(group.title) html += `<div class="group-title">${group.title}</div>`;
+    html += '<div class="row2">';
+    group.fields.forEach((key,idx)=>{
+      allKeys.push(key);
+      const def = FIELD_DEFS[key];
+      html += `<div class="field">
+        <label><span class="fr">${allKeys.length}. ${def.fr}</span><span class="ar">${def.ar}</span></label>
+        <input type="number" step="0.5" min="0" placeholder="cm" data-field="${key}"
+          onfocus="highlightPoint('${key}',true)" onblur="highlightPoint('${key}',false)">
+      </div>`;
+    });
+    html += '</div>';
+  });
+  document.getElementById('measureFields').innerHTML = html;
+  renderSilhouette(allKeys);
+
+  // default dates
+  const today = new Date().toISOString().slice(0,10);
+  document.getElementById('inDateCommande').value = today;
+  updateResteLive();
+
+  document.getElementById('measureCard').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function updateResteLive(){
+  const total = parseFloat(document.getElementById('inPrixTotal').value)||0;
+  const avance = parseFloat(document.getElementById('inAvance').value)||0;
+  const reste = Math.max(total-avance,0);
+  const badge = document.getElementById('resteLiveBadge');
+  badge.textContent = reste.toFixed(0)+' DH';
+  badge.className = 'reste-badge ' + (reste>0?'due':'clear');
+}
+
+/* ================= SAVE ================= */
+function saveFiche(){
+  const phone = document.getElementById('inPhone').value.trim();
+  const nom = document.getElementById('inNom').value.trim();
+  if(!phone || !nom){ toast('⚠️ Nom et téléphone sont requis.'); return; }
+  if(!state.garmentId){ toast('⚠️ Choisissez un vêtement.'); return; }
+
+  const g = currentGarment();
+  const measurements = {};
+  document.querySelectorAll('#measureFields [data-field]').forEach(inp=>{
+    measurements[inp.dataset.field] = inp.value ? parseFloat(inp.value) : null;
+  });
+
+  const prix_total = parseFloat(document.getElementById('inPrixTotal').value)||0;
+  const avance = parseFloat(document.getElementById('inAvance').value)||0;
+
+  const fiche = {
+    id: uid(),
+    date_commande: document.getElementById('inDateCommande').value,
+    date_livraison: document.getElementById('inDateLivraison').value || null,
+    genre: state.genre,
+    style: state.style,
+    garmentId: state.garmentId,
+    garmentLabel: g.label,
+    measurements,
+    reference_tissu: document.getElementById('inTissu').value.trim(),
+    photo_tissu: tempPhotos.tissu || null,
+    prix_total, avance,
+    notes: document.getElementById('inNotes').value.trim(),
+    savedAt: Date.now()
+  };
+
+  let client = DB.clients.find(c=>c.telephone===phone);
+  if(!client){
+    client = { id:uid(), nom, telephone:phone, fiches:[] };
+    DB.clients.push(client);
+  } else {
+    client.nom = nom;
+  }
+  if(tempPhotos.client) client.photo = tempPhotos.client;
+  client.fiches.push(fiche);
+  saveDB();
+  refreshPhoneList();
+  updateLivraisonBadge();
+  toast('✅ Fiche enregistrée pour '+nom);
+  resetForm();
+}
+
+function resetForm(){
+  document.getElementById('inPhone').value='';
+  document.getElementById('inNom').value='';
+  document.getElementById('existingClientNotice').innerHTML='';
+  document.getElementById('inTissu').value='';
+  document.getElementById('inPrixTotal').value='';
+  document.getElementById('inAvance').value='';
+  document.getElementById('inNotes').value='';
+  document.getElementById('inDateLivraison').value='';
+  tempPhotos = { client:null, tissu:null };
+  removePhoto('client'); removePhoto('tissu');
+  state.garmentId = null;
+  hideMeasureCard();
+  renderGarmentGrid();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* ================= EXCEL EXPORT ================= */
+function exportExcel(){
+  if(typeof XLSX === 'undefined'){ toast('⚠️ Export indisponible hors ligne.'); return; }
+  const rows = [];
+  DB.clients.forEach(c=>{
+    c.fiches.forEach(f=>{
+      const mesures = Object.entries(f.measurements||{}).filter(([k,v])=>v!=null)
+        .map(([k,v])=> (FIELD_DEFS[k]?FIELD_DEFS[k].fr:k)+': '+v+'cm').join(' | ');
+      rows.push({
+        'Nom': c.nom, 'Téléphone': c.telephone,
+        'Vêtement': f.garmentLabel, 'Genre': f.genre, 'Style': f.style,
+        'Date commande': fmtDate(f.date_commande), 'Date livraison': f.date_livraison?fmtDate(f.date_livraison):'',
+        'Tissu': f.reference_tissu||'', 'Prix total': f.prix_total||0, 'Avance': f.avance||0,
+        'Reste': Math.max((f.prix_total||0)-(f.avance||0),0),
+        'Mesures (cm)': mesures, 'Notes': f.notes||''
+      });
+    });
+  });
+  if(rows.length===0){ toast('Aucune fiche à exporter.'); return; }
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Fiches');
+  const arrayBuf = XLSX.write(wb, {bookType:'xlsx', type:'array'});
+  const blob = new Blob([arrayBuf], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  saveFile('Mezan_clients_'+new Date().toISOString().slice(0,10)+'.xlsx', blob);
+}
+
+/* ================= BACKUP / RESTORE (JSON) ================= */
+function exportBackup(){
+  const data = JSON.stringify(DB, null, 2);
+  const blob = new Blob([data], {type:'application/json'});
+  saveFile('mezan_sauvegarde_'+new Date().toISOString().slice(0,10)+'.json', blob);
+}
+function importBackupFile(evt){
+  const file = evt.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try{
+      const imported = JSON.parse(e.target.result);
+      if(!imported || !Array.isArray(imported.clients)) throw new Error('format invalide');
+      if(!confirm('Importer '+imported.clients.length+' client(s) ? Les clients existants (même téléphone) seront complétés, pas écrasés.')) return;
+      imported.clients.forEach(ic=>{
+        let existing = DB.clients.find(c=>c.telephone===ic.telephone);
+        if(existing){
+          const existingIds = new Set(existing.fiches.map(f=>f.id));
+          (ic.fiches||[]).forEach(f=>{ if(!existingIds.has(f.id)) existing.fiches.push(f); });
+          if(!existing.photo && ic.photo) existing.photo = ic.photo;
+          if(!existing.nom) existing.nom = ic.nom;
+        } else {
+          DB.clients.push(ic);
+        }
+      });
+      saveDB(); refreshPhoneList(); updateLivraisonBadge(); renderClients();
+      toast('✅ Sauvegarde importée.');
+    }catch(err){ toast('⚠️ Fichier de sauvegarde invalide.'); }
+    evt.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+/* ================= LIVRAISONS ================= */
+function renderLivraisons(){
+  const today = new Date(); today.setHours(0,0,0,0);
+  let items = [];
+  DB.clients.forEach(c=>{
+    c.fiches.forEach(f=>{
+      if(f.date_livraison){
+        const d = new Date(f.date_livraison+'T00:00:00');
+        const diffDays = Math.round((d-today)/86400000);
+        items.push({client:c, fiche:f, diffDays});
+      }
+    });
+  });
+  items.sort((a,b)=>a.diffDays-b.diffDays);
+  const list = document.getElementById('livraisonsList');
+  if(items.length===0){
+    list.innerHTML = `<div class="empty-state"><div class="ico">📅</div>Aucune livraison planifiée.</div>`;
+    return;
+  }
+  list.innerHTML = items.map(it=>{
+    let cls='ok', label=fmtDate(it.fiche.date_livraison);
+    if(it.diffDays<0){ cls='overdue'; label='En retard ('+Math.abs(it.diffDays)+'j)'; }
+    else if(it.diffDays<=3){ cls='soon'; label= it.diffDays===0? "Aujourd'hui" : 'Dans '+it.diffDays+'j'; }
+    return `<div class="livraison-item" onclick="openClient('${it.client.id}'); setTimeout(()=>openFiche('${it.client.id}','${it.fiche.id}'),0)">
+      <div>
+        <div class="lname">${esc(it.client.nom)}</div>
+        <div class="lgarment">${esc(it.fiche.garmentLabel)} · 📞 ${esc(it.client.telephone)}</div>
+        <div class="btn-row no-print" style="margin-top:6px;">
+          <button class="btn btn-ghost" style="width:auto;padding:2px 8px;" onclick="event.stopPropagation(); callClient('${it.client.telephone}')">📞</button>
+          <button class="btn btn-ghost" style="width:auto;padding:2px 8px;" onclick="event.stopPropagation(); notifyReady('${it.client.id}','${it.fiche.id}')">✅ Prêt</button>
+          <button class="btn btn-ghost" style="width:auto;padding:2px 8px;" onclick="event.stopPropagation(); notifyDelay('${it.client.id}','${it.fiche.id}')">📅 Délai</button>
+        </div>
+      </div>
+      <span class="ldate ${cls}">${label}</span>
+    </div>`;
+  }).join('');
+}
+function updateLivraisonBadge(){
+  const today = new Date(); today.setHours(0,0,0,0);
+  let count = 0;
+  DB.clients.forEach(c=> c.fiches.forEach(f=>{
+    if(f.date_livraison){
+      const d = new Date(f.date_livraison+'T00:00:00');
+      const diffDays = Math.round((d-today)/86400000);
+      if(diffDays<=3) count++;
+    }
+  }));
+  const badge = document.getElementById('livraisonBadge');
+  badge.innerHTML = count>0 ? `<span class="tab-badge">${count}</span>` : '';
+}
+
+/* ================= CLIENTS VIEW ================= */
+function renderClients(){
+  refreshPhoneList();
+  const q = (document.getElementById('clientSearch').value||'').toLowerCase();
+  const list = DB.clients
+    .filter(c=> c.nom.toLowerCase().includes(q) || c.telephone.includes(q))
+    .sort((a,b)=> (Math.max(...b.fiches.map(f=>f.savedAt||0),0)) - (Math.max(...a.fiches.map(f=>f.savedAt||0),0)) );
+
+  const container = document.getElementById('clientsList');
+  if(list.length===0){
+    container.innerHTML = `<div class="empty-state"><div class="ico">🧵</div>Aucun client pour l'instant.<br>Créez une fiche depuis l'onglet "Nouvelle fiche".</div>`;
+    return;
+  }
+  container.innerHTML = list.map(c=>{
+    const soldeDu = c.fiches.reduce((s,f)=>s+Math.max((f.prix_total||0)-(f.avance||0),0),0);
+    return `<div class="client-card" onclick="openClient('${c.id}')">
+      <div class="top">
+        <div><div class="name">${esc(c.nom)}</div><div class="phone">📞 ${esc(c.telephone)}</div></div>
+        ${soldeDu>0?`<span class="reste-badge due">Dû ${soldeDu.toFixed(0)} DH</span>`:`<span class="reste-badge clear">Soldé</span>`}
+      </div>
+      <div class="meta">
+        <span class="pill">${c.fiches.length} fiche(s)</span>
+        <button class="btn btn-ghost" style="width:auto;padding:2px 8px;" onclick="event.stopPropagation(); callClient('${c.telephone}')">📞 Appeler</button>
+        <button class="btn btn-ghost" style="width:auto;padding:2px 8px;" onclick="event.stopPropagation(); whatsClient('${c.telephone}','')">💬 WhatsApp</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+let openClientId = null;
+function openClient(id){
+  openClientId = id;
+  const c = DB.clients.find(x=>x.id===id);
+  if(!c) return;
+  const photoHtml = c.photo ? `<img src="${c.photo}" class="photo-thumb" style="width:50px;height:50px;">` : '';
+  const fichesHtml = c.fiches.slice().reverse().map(f=>{
+    const reste = Math.max((f.prix_total||0)-(f.avance||0),0);
+    return `<div class="fiche-item" onclick="event.stopPropagation(); openFiche('${c.id}','${f.id}')">
+      <div class="head">
+        <div>
+          <div class="garment">${esc(f.garmentLabel)} <span style="font-weight:400;color:#9b8b78;">(${genreLabel(f.genre)})</span></div>
+          <div class="date">Commandé le ${fmtDate(f.date_commande)}${f.date_livraison? ' · Livraison '+fmtDate(f.date_livraison):''}</div>
+        </div>
+        ${reste>0?`<span class="reste-badge due">${reste.toFixed(0)} DH dû</span>`:`<span class="reste-badge clear">Soldé</span>`}
+      </div>
+      ${f.reference_tissu?`<div class="tags">🧵 ${esc(f.reference_tissu)}</div>`:''}
+      <div class="btn-row no-print" style="margin-top:8px;">
+        <button class="btn btn-ghost" style="width:auto;" onclick="event.stopPropagation(); callClient('${c.telephone}')">📞 Appeler</button>
+        <button class="btn btn-ghost" style="width:auto;" onclick="event.stopPropagation(); whatsClient('${c.telephone}','')">💬 WhatsApp</button>
+        <button class="btn btn-ghost" style="width:auto;" onclick="event.stopPropagation(); openFiche('${c.id}','${f.id}')">👁️ Voir mesures</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('ficheModalBody').innerHTML = `
+    <div style="margin-bottom:6px; display:flex; align-items:center; gap:10px;">
+      ${photoHtml}
+      <div>
+        <div style="font-weight:700; font-size:1.1rem;">${esc(c.nom)}</div>
+        <div style="color:var(--ink-soft); font-size:.88rem;">📞 ${esc(c.telephone)}</div>
+      </div>
+    </div>
+    <div class="btn-row no-print" style="margin:10px 0;">
+      <button class="btn btn-danger" onclick="deleteClient('${c.id}')">🗑️ Supprimer ce client</button>
+    </div>
+    ${fichesHtml || '<div class="empty-state">Aucune fiche.</div>'}
+  `;
+  document.getElementById('ficheOuterActions').style.display='none';
+  document.getElementById('ficheModal').classList.add('show');
+}
+
+let currentFicheRef = null;
+function openFiche(clientId, ficheId){
+  const c = DB.clients.find(x=>x.id===clientId);
+  const f = c.fiches.find(x=>x.id===ficheId);
+  if(!c||!f) return;
+  currentFicheRef = {clientId, ficheId};
+
+  const g = GARMENTS[f.genre][f.style].find(x=>x.id===f.garmentId);
+  let allKeys = [];
+  g.groups.forEach(gr=> gr.fields.forEach(k=>allKeys.push(k)));
+  const rows = allKeys.map(k=>`<tr><td>${FIELD_DEFS[k].fr} <span class="ar" style="font-size:.75rem;color:#9b8b78;">(${FIELD_DEFS[k].ar})</span></td><td class="val">${f.measurements[k]!=null? f.measurements[k]+' cm':'—'}</td></tr>`).join('');
+  const reste = Math.max((f.prix_total||0)-(f.avance||0),0);
+
+  document.getElementById('ficheModalBody').innerHTML = `
+    <div id="printSheet">
+      <div style="font-weight:700; font-size:1.2rem; color:var(--green-dark);">📐 Mezan — Fiche de mesures</div>
+      <div style="margin:8px 0; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+        <div><b>${esc(c.nom)}</b><br><span style="color:var(--ink-soft);">📞 ${esc(c.telephone)}</span></div>
+        <div style="text-align:right;">
+          <div>Commandé : ${fmtDate(f.date_commande)}</div>
+          ${f.date_livraison?`<div>Livraison prévue : ${fmtDate(f.date_livraison)}</div>`:''}
+        </div>
+      </div>
+      <div style="margin:6px 0;"><b>${esc(f.garmentLabel)}</b> — ${genreLabel(f.genre)}, ${f.style==='artisanal'?'Artisanal':'Moderne'}</div>
+      ${f.reference_tissu?`<div style="margin-bottom:6px;">🧵 Tissu : ${esc(f.reference_tissu)}</div>`:''}
+      <div class="print-photos">
+        ${c.photo?`<img src="${c.photo}" title="Client">`:''}
+        ${f.photo_tissu?`<img src="${f.photo_tissu}" title="Tissu">`:''}
+      </div>
+      <div class="btn-row no-print" style="margin:4px 0 10px; flex-wrap:wrap;">
+        <button class="btn btn-secondary" style="width:auto;" onclick="callClient('${c.telephone}')">📞 Appeler</button>
+        <button class="btn btn-secondary" style="width:auto;" onclick="notifyReady('${c.id}','${f.id}')">✅ Produit prêt (WhatsApp)</button>
+        <button class="btn btn-secondary" style="width:auto;" onclick="notifyDelay('${c.id}','${f.id}')">📅 Changer délai (WhatsApp)</button>
+      </div>
+      <table class="measure-table">${rows}</table>
+      <div class="money-row"><span>Prix total</span><span>${(f.prix_total||0).toFixed(0)} DH</span></div>
+      <div class="money-row"><span>Avance versée</span><span>${(f.avance||0).toFixed(0)} DH</span></div>
+      <div class="money-row total"><span>Reste à payer</span><span class="reste-badge ${reste>0?'due':'clear'}">${reste.toFixed(0)} DH</span></div>
+      ${f.notes?`<div style="margin-top:8px;"><b>Notes :</b> ${esc(f.notes)}</div>`:''}
+    </div>
+  `;
+  document.getElementById('ficheOuterActions').style.display='flex';
+  document.getElementById('ficheModal').classList.add('show');
+}
+
+function closeModal(){
+  document.getElementById('ficheModal').classList.remove('show');
+  currentFicheRef = null;
+  renderClients();
+}
+function deleteCurrentFiche(){
+  if(!currentFicheRef) return;
+  if(!confirm('Supprimer définitivement cette fiche ?')) return;
+  const c = DB.clients.find(x=>x.id===currentFicheRef.clientId);
+  c.fiches = c.fiches.filter(f=>f.id!==currentFicheRef.ficheId);
+  saveDB();
+  updateLivraisonBadge();
+  closeModal();
+  toast('Fiche supprimée.');
+}
+function deleteClient(clientId){
+  if(!confirm('Supprimer ce client et toutes ses fiches ?')) return;
+  DB.clients = DB.clients.filter(c=>c.id!==clientId);
+  saveDB();
+  updateLivraisonBadge();
+  closeModal();
+  toast('Client supprimé.');
+}
+
+/* ================= HELPERS ================= */
+function esc(s){ return (s||'').toString().replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function genreLabel(g){ return g==='homme'?'Homme':(g==='femme'?'Femme':'Enfant'); }
+
+/* ================= CALL / WHATSAPP ================= */
+function digitsWa(phone){
+  let d = (phone||'').replace(/\D/g,'');
+  if(d.startsWith('00')) d = d.slice(2);
+  if(d.startsWith('0')) d = '212'+d.slice(1);
+  else if(!d.startsWith('212')) d = '212'+d;
+  return d;
+}
+function waLink(phone, message){ return `https://wa.me/${digitsWa(phone)}?text=${encodeURIComponent(message)}`; }
+function telLink(phone){ return `tel:${(phone||'').replace(/\s+/g,'')}`; }
+function callClient(phone){ window.location.href = telLink(phone); }
+function whatsClient(phone, msg){ window.open(waLink(phone, msg||''), '_blank'); }
+function notifyReady(clientId, ficheId){
+  const c = DB.clients.find(x=>x.id===clientId); const f = c.fiches.find(x=>x.id===ficheId);
+  if(!c||!f) return;
+  const msg = `Bonjour ${c.nom}, votre ${f.garmentLabel} est prêt(e) ! Vous pouvez venir le/la récupérer à l'atelier. Merci de votre confiance. 🙏`;
+  whatsClient(c.telephone, msg);
+}
+function notifyDelay(clientId, ficheId){
+  const c = DB.clients.find(x=>x.id===clientId); const f = c.fiches.find(x=>x.id===ficheId);
+  if(!c||!f) return;
+  const newDate = prompt('Nouvelle date de livraison (AAAA-MM-JJ) :', f.date_livraison||'');
+  if(newDate===null) return;
+  if(newDate){ f.date_livraison = newDate; saveDB(); updateLivraisonBadge(); }
+  const dateStr = f.date_livraison ? fmtDate(f.date_livraison) : 'à préciser';
+  const msg = `Bonjour ${c.nom}, nous vous informons d'un changement concernant votre commande (${f.garmentLabel}). Nouvelle date de livraison prévue : ${dateStr}. Merci de votre compréhension. 🙏`;
+  whatsClient(c.telephone, msg);
+  if(newDate) openFiche(clientId, ficheId);
+}
+function fmtDate(d){ if(!d) return '—'; const [y,m,day]=d.split('-'); return `${day}/${m}/${y}`; }
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2400);
+}
+
+/* ================= INIT ================= */
+renderGarmentGrid();
+refreshPhoneList();
+updateLivraisonBadge();
+document.getElementById('inDateCommande').value = new Date().toISOString().slice(0,10);
+</script>
+</body>
+</html>
