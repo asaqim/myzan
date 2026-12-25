@@ -364,6 +364,7 @@
 
     <div class="card" id="measureCard" style="display:none;">
       <h2><span class="num">4</span> Mesures (cm)</h2>
+      <div id="importMeasureNotice"></div>
       <div class="measure-wrap">
         <div class="silhouette-box"><div class="stage" id="silhouetteStage"></div></div>
         <div id="measureFields"></div>
@@ -739,6 +740,7 @@ function onPhoneInput(){
   } else {
     notice.innerHTML = '';
   }
+  tryImportPreviousMeasurements();
 }
 
 /* ================= GENRE / STYLE / GARMENT ================= */
@@ -838,6 +840,7 @@ function renderMeasureForm(){
   });
   document.getElementById('measureFields').innerHTML = html;
   renderSilhouette(allKeys);
+  tryImportPreviousMeasurements();
 
   // default dates
   const today = new Date().toISOString().slice(0,10);
@@ -845,6 +848,29 @@ function renderMeasureForm(){
   updateResteLive();
 
   document.getElementById('measureCard').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function tryImportPreviousMeasurements(){
+  if(!state.garmentId) return;
+  const importNotice = document.getElementById('importMeasureNotice');
+  if(!importNotice) return;
+  const phone = document.getElementById('inPhone').value.trim();
+  if(!phone){ importNotice.innerHTML=''; return; }
+  const client = DB.clients.find(c=>c.telephone===phone);
+  if(!client){ importNotice.innerHTML=''; return; }
+  const prevFiche = client.fiches.slice().reverse().find(f=>f.garmentId===state.garmentId && f.measurements);
+  if(!prevFiche){ importNotice.innerHTML=''; return; }
+  let any = false;
+  Object.keys(prevFiche.measurements).forEach(key=>{
+    const val = prevFiche.measurements[key];
+    const inp = document.querySelector(`#measureFields [data-field="${key}"]`);
+    if(inp && val!=null && !inp.value){ inp.value = val; any = true; }
+  });
+  if(any){
+    importNotice.innerHTML = `<div class="notice">✅ Mesures importées de la commande du ${fmtDate(prevFiche.date_commande)} (${esc(prevFiche.garmentLabel)}). Modifie-les si elles ont changé.</div>`;
+  } else {
+    importNotice.innerHTML = '';
+  }
 }
 
 function updateResteLive(){
@@ -913,6 +939,7 @@ function resetForm(){
   document.getElementById('inAvance').value='';
   document.getElementById('inNotes').value='';
   document.getElementById('inDateLivraison').value='';
+  document.getElementById('importMeasureNotice').innerHTML='';
   tempPhotos = { client:null, tissu:null };
   removePhoto('client'); removePhoto('tissu');
   state.garmentId = null;
